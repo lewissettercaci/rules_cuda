@@ -1,0 +1,100 @@
+load("@rules_cc//cc:defs.bzl", "cc_library")
+
+package(default_visibility = ["//visibility:public"])
+
+exports_files(["LICENSE.txt"])
+
+filegroup(
+    name = "mathdx_all_files",
+    srcs = glob(
+        ["**"],
+        allow_empty = True,
+    ),
+)
+
+cc_library(
+    name = "commondx",
+    hdrs = glob(
+        ["include/commondx/**"],
+        allow_empty = True,
+    ),
+    includes = ["include"],
+)
+
+cc_library(
+    name = "cutlass",
+    hdrs = glob(
+        ["external/cutlass/include/**"],
+        allow_empty = True,
+    ),
+    includes = ["external/cutlass/include"],
+)
+
+cc_library(
+    name = "cufftdx",
+    hdrs = glob([
+        "include/cufftdx.hpp",
+        "include/cufftdx/**",
+    ]),
+    includes = ["include"],
+    deps = [":commondx"],
+)
+
+cc_library(
+    name = "cublasdx",
+    hdrs = glob([
+        "include/cublasdx.hpp",
+        "include/cublasdx/**",
+    ]),
+    includes = ["include"],
+    deps = [
+        ":commondx",
+        ":cutlass",
+    ],
+)
+
+cc_library(
+    name = "cusolverdx",
+    hdrs = glob([
+        "include/cusolverdx.hpp",
+        "include/cusolverdx_cluster.hpp",
+        "include/cusolverdx_io.hpp",
+        "include/cusolverdx/**",
+    ]),
+    includes = ["include"],
+    deps = [
+        ":commondx",
+        ":cublasdx",
+    ],
+)
+
+cc_library(
+    name = "curanddx",
+    hdrs = glob([
+        "include/curanddx.hpp",
+        "include/curanddx/**",
+    ]),
+    includes = ["include"],
+    deps = [":commondx"],
+)
+
+cc_library(
+    name = "nvcompdx",
+    hdrs = glob([
+        "include/nvcompdx.hpp",
+        "include/nvcompdx/**",
+    ]),
+    includes = ["include"],
+    deps = [":commondx"],
+)
+
+cc_library(
+    name = "mathdx",
+    deps = [
+        ":cublasdx",
+        ":cufftdx",
+        ":curanddx",
+        ":cusolverdx",
+        ":nvcompdx",
+    ],
+)

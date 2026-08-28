@@ -1,0 +1,18 @@
+module(name = "bzlmod_mathdx")
+
+bazel_dep(name = "rules_cc", version = "0.2.14")
+bazel_dep(name = "rules_cuda", version = "0.0.0")
+local_path_override(
+    module_name = "rules_cuda",
+    path = "../../..",
+)
+
+cuda = use_extension("@rules_cuda//cuda:extensions.bzl", "toolchain")
+cuda.mathdx(
+    name = "mathdx",
+    sha256 = "59a9233db34b75568acbcc5284e6cefe6fad5577ee644f85044971d62eeea353",
+    strip_prefix = "nvidia-mathdx-26.06.1-cuda13/nvidia/mathdx/26.06",
+    urls = ["https://developer.nvidia.com/downloads/compute/cuFFTDx/redist/cuFFTDx/cuda13/nvidia-mathdx-26.06.1-cuda13.tar.gz"],
+)
+use_repo(cuda, "mathdx")
+use_repo(cuda, "cuda")

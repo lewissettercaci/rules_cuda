@@ -128,6 +128,38 @@ determines how they are detected.
 Either situation depends on cc toolchain availability, so you must also ensure the cc compiler is properly configured.
 On Windows, this means that you will also need to set the environment variable `BAZEL_VC` properly.
 
+### MathDX (cuFFTDx, cuBLASDx, cuSolverDx, cuRANDDx, nvCOMPDx)
+
+[MathDX](https://developer.nvidia.com/mathdx) is NVIDIA's header-only device-math library collection. It's distributed as a
+standalone archive rather than through the CUDA Toolkit redist feed, so it's fetched with its own `cuda.mathdx` tag
+(WORKSPACE: `mathdx_archive` rule) instead of `cuda.component`/`cuda.redist_json`:
+
+```starlark
+cuda = use_extension("@rules_cuda//cuda:extensions.bzl", "toolchain")
+cuda.mathdx(
+    name = "mathdx",
+    sha256 = "59a9233db34b75568acbcc5284e6cefe6fad5577ee644f85044971d62eeea353",
+    strip_prefix = "nvidia-mathdx-26.06.1-cuda13/nvidia/mathdx/26.06",
+    urls = ["https://developer.nvidia.com/downloads/compute/cuFFTDx/redist/cuFFTDx/cuda13/nvidia-mathdx-26.06.1-cuda13.tar.gz"],
+)
+use_repo(cuda, "mathdx")
+```
+
+Each sub-library is a separate `cc_library` so consumers only pull in what they use: `@mathdx//:cufftdx`,
+`@mathdx//:cublasdx`, `@mathdx//:cusolverdx`, `@mathdx//:curanddx`, `@mathdx//:nvcompdx` (plus the shared
+`@mathdx//:commondx`/`@mathdx//:cutlass` deps, and `@mathdx//:mathdx` to depend on all of them at once):
+
+```starlark
+cuda_library(
+    name = "fft_kernel",
+    srcs = ["fft_kernel.cu"],
+    deps = ["@mathdx//:cufftdx"],
+)
+```
+
+See the [MathDX integration test](tests/integration/toolchain_mathdx) for a complete example, including the equivalent
+`mathdx_archive` WORKSPACE call.
+
 ### Rules
 
 - `cuda_library`: Can be used to compile and create static library for CUDA kernel code. The resulting targets can be

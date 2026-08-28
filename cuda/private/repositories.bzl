@@ -520,6 +520,54 @@ def default_components_mapping(components):
     """
     return {c: "@cuda_" + c for c in components}
 
+def _mathdx_archive_impl(repository_ctx):
+    if not repository_ctx.attr.url and not repository_ctx.attr.urls:
+        fail("either attribute `url` or `urls` must be filled")
+    if repository_ctx.attr.url and repository_ctx.attr.urls:
+        fail("attributes `url` and `urls` cannot be used at the same time")
+
+    repository_ctx.download_and_extract(
+        url = repository_ctx.attr.url or repository_ctx.attr.urls,
+        integrity = repository_ctx.attr.integrity,
+        sha256 = repository_ctx.attr.sha256,
+        stripPrefix = repository_ctx.attr.strip_prefix,
+    )
+    repository_ctx.symlink(Label("//cuda/private:templates/BUILD.mathdx"), "BUILD.bazel")
+
+mathdx_archive = repository_rule(
+    implementation = _mathdx_archive_impl,
+    attrs = {
+        "integrity": attr.string(
+            doc = "Expected checksum in Subresource Integrity format of the file downloaded. " +
+                  "This must match the checksum of the file downloaded.",
+        ),
+        "sha256": attr.string(
+            doc = "The expected SHA-256 of the file downloaded. This must match the SHA-256 of the file downloaded.",
+        ),
+        "strip_prefix": attr.string(
+            doc = "A directory prefix to strip from the extracted files, so that the repository root " +
+                  "is the MathDX package root (the directory directly containing `include/` and `lib/`). " +
+                  "For an archive named `nvidia-mathdx-<version>-cuda<major>.tar.gz`, this is typically " +
+                  "`nvidia-mathdx-<version>-cuda<major>/nvidia/mathdx/<yy.mm>`.",
+        ),
+        "url": attr.string(
+            doc = "A URL to the MathDX archive (`nvidia-mathdx-<version>-cuda<major>.{tar.gz,zip}`) " +
+                  "that will be made available to Bazel. " +
+                  "This must be a file, http or https URL." +
+                  "Redirections are followed. Authentication is not supported. " +
+                  "More flexibility can be achieved by the urls parameter that allows " +
+                  "to specify alternative URLs to fetch from.",
+        ),
+        "urls": attr.string_list(
+            doc = "A list of URLs to the MathDX archive that will be made available to Bazel. " +
+                  "Each entry must be a file, http or https URL. " +
+                  "Redirections are followed. Authentication is not supported. " +
+                  "URLs are tried in order until one succeeds, so you should list local mirrors first. " +
+                  "If all downloads fail, the rule will fail.",
+        ),
+    },
+)
+
 def _cuda_redist_json_impl(repository_ctx):
     attr = repository_ctx.attr
     url, json_object = redist_json_helper.get(repository_ctx, attr)

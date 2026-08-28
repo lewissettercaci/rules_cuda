@@ -12,6 +12,7 @@ skip_redist_json=false
 skip_redist_json_multi=false
 skip_redist_json_collision=false
 skip_redist_json_version_gate=false
+skip_mathdx=false
 
 while [[ $# -gt 0 ]]; do
     case $1 in
@@ -35,6 +36,8 @@ while [[ $# -gt 0 ]]; do
             skip_redist_json_collision=true; shift ;;
         --no-redist-version-gate)
             skip_redist_json_version_gate=true; shift ;;
+        --no-mathdx)
+            skip_mathdx=true; shift ;;
         *)
             echo "Unknown option: $1" >&2; shift ;;
     esac
@@ -244,6 +247,27 @@ pushd "$this_dir/toolchain_redist_json_version_gate"
     version_gate_args=(--@rules_cuda//cuda:compiler=nvcc "${redist_platform_args[@]}")
     env -u CUDA_REDIST_VERSION_OVERRIDE bazel build --enable_bzlmod //:kernel_lib --@rules_cuda//cuda:version=12.9.1 "${version_gate_args[@]}"
     env -u CUDA_REDIST_VERSION_OVERRIDE bazel build --enable_bzlmod //:kernel_lib --@rules_cuda//cuda:version=12.8.1 "${version_gate_args[@]}"
+    bazel clean && bazel shutdown
+popd
+fi
+
+# toolchain configured with the standalone MathDX archive (cuFFTDx/cuBLASDx/cuSolverDx/cuRANDDx/nvCOMPDx)
+if [ "$skip_mathdx" = false ]; then
+cat <<- EOF
+
+============================================================
+=== TEST: TOOLCHAIN WITH MATHDX
+============================================================
+EOF
+pushd "$this_dir/toolchain_mathdx"
+    bazel query --enable_bzlmod @mathdx//...
+    bazel build --enable_bzlmod //... --@rules_cuda//cuda:enable=False
+    bazel build --enable_bzlmod //... --@rules_cuda//cuda:enable=True
+    bazel clean && bazel shutdown
+
+    bazel query --noenable_bzlmod --enable_workspace @mathdx//...
+    bazel build --noenable_bzlmod --enable_workspace //... --@rules_cuda//cuda:enable=False
+    bazel build --noenable_bzlmod --enable_workspace //... --@rules_cuda//cuda:enable=True
     bazel clean && bazel shutdown
 popd
 fi

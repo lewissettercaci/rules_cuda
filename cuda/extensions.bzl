@@ -3,7 +3,7 @@
 load("//cuda:platform_alias_extension.bzl", "platform_alias_repo")
 load("//cuda/private:platforms.bzl", "SUPPORTED_PLATFORMS")
 load("//cuda/private:redist_json_helper.bzl", "redist_json_helper")
-load("//cuda/private:repositories.bzl", "cuda_component", "cuda_toolkit")
+load("//cuda/private:repositories.bzl", "cuda_component", "cuda_toolkit", "mathdx_archive")
 
 cuda_component_tag = tag_class(attrs = {
     "name": attr.string(mandatory = True, doc = "Repo name for the deliverable cuda_component"),
@@ -35,6 +35,38 @@ cuda_component_tag = tag_class(attrs = {
               "If all downloads fail, the rule will fail.",
     ),
     "version": attr.string(doc = "A unique version number for component."),
+})
+
+cuda_mathdx_tag = tag_class(attrs = {
+    "name": attr.string(mandatory = True, doc = "Repo name for the MathDX archive."),
+    "integrity": attr.string(
+        doc = "Expected checksum in Subresource Integrity format of the file downloaded. " +
+              "This must match the checksum of the file downloaded.",
+    ),
+    "sha256": attr.string(
+        doc = "The expected SHA-256 of the file downloaded. This must match the SHA-256 of the file downloaded.",
+    ),
+    "strip_prefix": attr.string(
+        doc = "A directory prefix to strip from the extracted files, so that the repository root " +
+              "is the MathDX package root (the directory directly containing `include/` and `lib/`). " +
+              "For an archive named `nvidia-mathdx-<version>-cuda<major>.tar.gz`, this is typically " +
+              "`nvidia-mathdx-<version>-cuda<major>/nvidia/mathdx/<yy.mm>`.",
+    ),
+    "url": attr.string(
+        doc = "A URL to the MathDX archive (`nvidia-mathdx-<version>-cuda<major>.{tar.gz,zip}`) " +
+              "that will be made available to Bazel. " +
+              "This must be a file, http or https URL." +
+              "Redirections are followed. Authentication is not supported. " +
+              "More flexibility can be achieved by the urls parameter that allows " +
+              "to specify alternative URLs to fetch from.",
+    ),
+    "urls": attr.string_list(
+        doc = "A list of URLs to the MathDX archive that will be made available to Bazel. " +
+              "Each entry must be a file, http or https URL. " +
+              "Redirections are followed. Authentication is not supported. " +
+              "URLs are tried in order until one succeeds, so you should list local mirrors first. " +
+              "If all downloads fail, the rule will fail.",
+    ),
 })
 
 cuda_redist_json_tag = tag_class(attrs = {
@@ -175,6 +207,10 @@ def _impl(module_ctx):
     for component in components:
         cuda_component(**_module_tag_to_dict(component))
 
+    mathdxs = root.tags.mathdx if root.tags.mathdx else rules_cuda.tags.mathdx
+    for mathdx in mathdxs:
+        mathdx_archive(**_module_tag_to_dict(mathdx))
+
     components_mapping = None
     redist_versions = []
     component_entries = {}
@@ -271,6 +307,7 @@ toolchain = module_extension(
     implementation = _impl,
     tag_classes = {
         "component": cuda_component_tag,
+        "mathdx": cuda_mathdx_tag,
         "redist_json": cuda_redist_json_tag,
         "toolkit": cuda_toolkit_tag,
     },
