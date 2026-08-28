@@ -10,6 +10,11 @@ build --flag_alias=cuda_runtime=@rules_cuda//cuda:runtime
 
 build --enable_cuda=True
 
+# Without an explicit --cuda_archs, target the GPU actually present on the
+# build machine (`nvcc -arch=native`) instead of nvcc's own default virtual
+# architecture, so examples run correctly out of the box.
+build --features=arch_native
+
 # Use --config=clang to build with clang instead of gcc and nvcc.
 build:clang --repo_env=CC=clang
 build:clang --@rules_cuda//cuda:compiler=clang
